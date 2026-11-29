@@ -1,10 +1,13 @@
 # DataSentry — Intelligent Dataset Quality Investigator & Research Suite
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit%20Dashboard-FF4B4B?logo=streamlit&logoColor=white)](https://datasentry-n9pizzchal9aswnnttjqg7.streamlit.app/)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Framework-Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B.svg)](https://streamlit.io/)
 [![License-MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Tests-Pytest](https://img.shields.io/badge/Tests-39%20Passed-brightgreen.svg)](tests/)
 [![Architecture-Decoupled](https://img.shields.io/badge/Architecture-Modular%20%26%20Decoupled-9cf.svg)](src/)
+
+> **🚀 Live Dashboard:** [https://datasentry-n9pizzchal9aswnnttjqg7.streamlit.app/](https://datasentry-n9pizzchal9aswnnttjqg7.streamlit.app/)
 
 ---
 
