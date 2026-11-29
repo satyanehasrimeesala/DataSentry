@@ -10,35 +10,10 @@ from typing import Optional
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
 import streamlit as st
-
-# Core Analytical Modules
-from src.cleaning import CleaningWorkflowManager
 
 # Application Configuration & UI Theming
 from src.config import OUTLIER_CONFIG, UI_CONFIG
-from src.consistency import (
-    analyze_consistency,
-)
-from src.data_loader import DataLoaderError, get_excel_sheet_names, load_dataset
-from src.duplicates import detect_duplicates
-from src.missing_values import analyze_missing_values
-from src.outliers import (
-    detect_outliers_iqr,
-    detect_outliers_modified_zscore,
-    detect_outliers_zscore,
-)
-from src.profiler import profile_dataset
-from src.quality_score import calculate_quality_score
-from src.reporting import (
-    export_dataframe_to_csv_bytes,
-    export_dataframe_to_excel_bytes,
-    export_report_to_html,
-    export_report_to_text,
-    generate_comparison_report,
-)
 from src.ui.theme import get_grade_color, get_plotly_template, inject_custom_css
 
 # ------------------------------------------------------------------------------
@@ -53,7 +28,6 @@ st.set_page_config(
 
 # Apply unified design system
 inject_custom_css()
-plotly_theme = get_plotly_template()
 
 
 # Session State Management
@@ -67,6 +41,9 @@ if "file_metadata" not in st.session_state:
 
 def load_file_into_session(file_obj, sheet_name=0, filename: Optional[str] = None):
     """Load and register dataset into session workflow manager."""
+    from src.cleaning import CleaningWorkflowManager
+    from src.data_loader import DataLoaderError, load_dataset
+
     try:
         df, meta = load_dataset(file_obj, sheet_name=sheet_name)
         st.session_state.workflow_manager = CleaningWorkflowManager(df)
@@ -82,12 +59,16 @@ def load_file_into_session(file_obj, sheet_name=0, filename: Optional[str] = Non
 @st.cache_data(show_spinner=False)
 def get_cached_profile(df: pd.DataFrame):
     """Cached dataset profiling computation to prevent redundant recalculations."""
+    from src.profiler import profile_dataset
+
     return profile_dataset(df)
 
 
 @st.cache_data(show_spinner=False)
 def get_cached_quality_score(df: pd.DataFrame):
     """Cached quality score computation."""
+    from src.quality_score import calculate_quality_score
+
     return calculate_quality_score(df)
 
 
@@ -226,6 +207,8 @@ if selected_page == "🏠 Upload & Overview":
             ext = os.path.splitext(uploaded_file.name)[1].lower()
             if ext in [".xlsx", ".xls"]:
                 try:
+                    from src.data_loader import get_excel_sheet_names
+
                     sheets = get_excel_sheet_names(uploaded_file)
                     if len(sheets) > 1:
                         sheet_selection = st.selectbox("Select Excel Worksheet:", sheets)
@@ -363,6 +346,8 @@ elif selected_page == "📊 Dataset Profiler":
         # Interactive Distributions
         num_cols = profile["numeric_columns"]
         if num_cols:
+            import plotly.express as px
+
             st.markdown("#### Feature Distribution Explorer")
             selected_feat = st.selectbox("Select Numeric Feature for Distribution Analysis:", num_cols)
             fig_hist = px.histogram(
@@ -372,7 +357,7 @@ elif selected_page == "📊 Dataset Profiler":
                 marginal="box",
                 title=f"Empirical Distribution of '{selected_feat}'",
             )
-            fig_hist.update_layout(template=plotly_theme)
+            fig_hist.update_layout(template=get_plotly_template())
             st.plotly_chart(fig_hist, use_container_width=True)
 
 
@@ -385,6 +370,8 @@ elif selected_page == "🔍 Missing Values":
     if st.session_state.workflow_manager is None:
         st.info("Please ingest or select a dataset on the Upload & Overview page.")
     else:
+        from src.missing_values import analyze_missing_values
+
         mgr = st.session_state.workflow_manager
         df = mgr.current_data
         missing_analysis = analyze_missing_values(df)
@@ -488,6 +475,14 @@ elif selected_page == "👥 Duplicate Rows":
     if st.session_state.workflow_manager is None:
         st.info("Please ingest or select a dataset on the Upload & Overview page.")
     else:
+        from src.reporting import (
+            export_dataframe_to_csv_bytes,
+            export_dataframe_to_excel_bytes,
+            export_report_to_html,
+            export_report_to_text,
+            generate_comparison_report,
+        )
+
         mgr = st.session_state.workflow_manager
         df = mgr.current_data
 
@@ -497,6 +492,8 @@ elif selected_page == "👥 Duplicate Rows":
             subset_cols = None
             if use_subset:
                 subset_cols = st.multiselect("Select Key Columns:", list(df.columns))
+
+        from src.duplicates import detect_duplicates
 
         dup_res = detect_duplicates(df, subset_columns=subset_cols)
 
@@ -540,6 +537,14 @@ elif selected_page == "📈 Outlier Detection":
     if st.session_state.workflow_manager is None:
         st.info("Please ingest or select a dataset on the Upload & Overview page.")
     else:
+        from src.reporting import (
+            export_dataframe_to_csv_bytes,
+            export_dataframe_to_excel_bytes,
+            export_report_to_html,
+            export_report_to_text,
+            generate_comparison_report,
+        )
+
         mgr = st.session_state.workflow_manager
         df = mgr.current_data
         numeric_cols = list(df.select_dtypes(include=[np.number]).columns)
@@ -570,6 +575,12 @@ elif selected_page == "📈 Outlier Detection":
                     thresh = st.slider("Z-Score Cutoff (σ):", 2.0, 4.0, 3.0, 0.5)
 
             if selected_num:
+                from src.outliers import (
+                    detect_outliers_iqr,
+                    detect_outliers_modified_zscore,
+                    detect_outliers_zscore,
+                )
+
                 if "Modified" in method:
                     out_res = detect_outliers_modified_zscore(df, target_columns=selected_num, threshold=thresh)
                     method_key = "MODIFIED_ZSCORE"
@@ -600,9 +611,11 @@ elif selected_page == "📈 Outlier Detection":
                 if out_summary:
                     st.dataframe(pd.DataFrame(out_summary), use_container_width=True, hide_index=True)
 
+                import plotly.express as px
+
                 st.markdown("#### Interactive Box & Outlier Distribution")
                 box_fig = px.box(df[selected_num], points="outliers", title="Feature Box Plots with Identified Outliers")
-                box_fig.update_layout(template=plotly_theme, height=380)
+                box_fig.update_layout(template=get_plotly_template(), height=380)
                 st.plotly_chart(box_fig, use_container_width=True)
 
                 st.markdown("---")
@@ -641,6 +654,8 @@ elif selected_page == "🧹 Consistency & Types":
     if st.session_state.workflow_manager is None:
         st.info("Please ingest or select a dataset on the Upload & Overview page.")
     else:
+        from src.consistency import analyze_consistency
+
         mgr = st.session_state.workflow_manager
         df = mgr.current_data
         cons_analysis = analyze_consistency(df)
@@ -718,6 +733,8 @@ elif selected_page == "🛡️ Quality Score":
         rad_col, ded_col = st.columns([1.2, 1.8], gap="large")
 
         with rad_col:
+            import plotly.graph_objects as go
+
             st.markdown("#### Quality Radar Fingerprint")
             cats = ["Completeness", "Uniqueness", "Validity", "Consistency"]
             vals = [dims["completeness"], dims["uniqueness"], dims["validity"], dims["consistency"]]
@@ -844,6 +861,8 @@ elif selected_page == "🔬 Research Lab (GARDA+)":
                             st.dataframe(res_table, use_container_width=True, hide_index=True)
 
                             # Plotly Bar Chart: RMSE
+                            import plotly.express as px
+
                             fig_b = px.bar(
                                 res_table,
                                 x="model",
@@ -852,7 +871,7 @@ elif selected_page == "🔬 Research Lab (GARDA+)":
                                 labels={"rmse": "Root Mean Squared Error (RMSE)", "model": "Algorithm"},
                                 title="Imputation Accuracy Benchmark (Lower RMSE = Superior Performance)",
                             )
-                            fig_b.update_layout(template=plotly_theme, showlegend=False, height=380)
+                            fig_b.update_layout(template=get_plotly_template(), showlegend=False, height=380)
                             st.plotly_chart(fig_b, use_container_width=True)
 
     with t_apply:
@@ -891,6 +910,14 @@ elif selected_page == "📋 Before-After & Export":
     if st.session_state.workflow_manager is None:
         st.info("Please ingest or select a dataset on the Upload & Overview page.")
     else:
+        from src.reporting import (
+            export_dataframe_to_csv_bytes,
+            export_dataframe_to_excel_bytes,
+            export_report_to_html,
+            export_report_to_text,
+            generate_comparison_report,
+        )
+
         mgr = st.session_state.workflow_manager
         raw_df = mgr.raw_data
         curr_df = mgr.current_data
