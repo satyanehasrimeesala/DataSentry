@@ -236,10 +236,9 @@ if selected_page == "🏠 Upload & Overview":
                 unsafe_allow_html=True,
             )
             if st.button("Load Intel Lab IoT", use_container_width=True, key="btn_load_iot"):
-                path = os.path.join("data", "intel_lab_iot_sensors.csv")
-                with open(path, "rb") as f:
-                    load_file_into_session(io.BytesIO(f.read()), filename="intel_lab_iot_sensors.csv")
-                    st.rerun()
+                path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "intel_lab_iot_sensors.csv")
+                load_file_into_session(path, filename="intel_lab_iot_sensors.csv")
+                st.rerun()
 
         with b2:
             st.markdown(
@@ -254,10 +253,9 @@ if selected_page == "🏠 Upload & Overview":
                 unsafe_allow_html=True,
             )
             if st.button("Load Air Quality", use_container_width=True, key="btn_load_air"):
-                path = os.path.join("data", "global_air_quality_cities.csv")
-                with open(path, "rb") as f:
-                    load_file_into_session(io.BytesIO(f.read()), filename="global_air_quality_cities.csv")
-                    st.rerun()
+                path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "global_air_quality_cities.csv")
+                load_file_into_session(path, filename="global_air_quality_cities.csv")
+                st.rerun()
 
         with b3:
             st.markdown(
@@ -272,10 +270,9 @@ if selected_page == "🏠 Upload & Overview":
                 unsafe_allow_html=True,
             )
             if st.button("Load Customer Churn", use_container_width=True, key="btn_load_churn"):
-                path = os.path.join("data", "ecommerce_customer_churn_messy.csv")
-                with open(path, "rb") as f:
-                    load_file_into_session(io.BytesIO(f.read()), filename="ecommerce_customer_churn_messy.csv")
-                    st.rerun()
+                path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "ecommerce_customer_churn_messy.csv")
+                load_file_into_session(path, filename="ecommerce_customer_churn_messy.csv")
+                st.rerun()
 
     with col_info:
         st.markdown("<div class='section-header'>🌟 Architectural Highlights</div>", unsafe_allow_html=True)
